@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vola</title>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0A0A;--surf:#141414;--surf2:#1C1C1C;--surf3:#252525;--bdr:#2C2C2C;--gold:#D4A85C;--gold-lt:#E8C47A;--gold-dim:rgba(212,168,92,.12);--gold-bdr:rgba(212,168,92,.3);--text:#F2F2F2;--muted:#808080;--dim:#3A3A3A;--danger:#E05555;--ok:#4CAF7D;--r:12px;--rsm:8px;--rlg:20px}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.screen{display:none;min-height:100vh;flex-direction:column}.screen.active{display:flex}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 24px;border-radius:var(--r);font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;cursor:pointer;border:none;transition:all .2s;width:100%}
+.btn-gold{background:var(--gold);color:#0A0A0A}.btn-gold:hover{background:var(--gold-lt);transform:translateY(-1px);box-shadow:0 8px 24px rgba(212,168,92,.22)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--bdr)}.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-ghost{background:var(--surf2);color:var(--text)}.btn-ghost:hover{background:var(--surf3)}
+.btn-danger{background:rgba(224,85,85,.15);color:var(--danger);border:1px solid rgba(224,85,85,.3)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.btn-sm{padding:8px 14px;font-size:12px;width:auto;border-radius:var(--rsm)}
+.btn-back{width:52px;flex-shrink:0;padding:15px 0}
+.lbl{font-size:11px;color:var(--muted);margin-bottom:7px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;display:block}
+input,select,textarea{width:100%;background:var(--surf2);border:1px solid var(--bdr);border-radius:var(--rsm);padding:13px 16px;color:var(--text);font-family:'Outfit',sans-serif;font-size:15px;outline:none;transition:border-color .2s}
+input::placeholder{color:var(--dim)}input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+select option{background:var(--surf2)}textarea{resize:vertical;min-height:90px}
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rlg);padding:28px}
+.top-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--surf);border-bottom:1px solid var(--bdr);position:sticky;top:0;z-index:50}
+.top-nav-title{font-size:16px;font-weight:700}
+.nav-ghost{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;font-family:'Outfit',sans-serif;padding:4px 0}
+.nav-ghost:hover{color:var(--text)}
+.bnav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--surf);border-top:1px solid var(--bdr);padding:8px 0 22px;z-index:50}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;color:var(--muted);cursor:pointer;font-family:'Outfit',sans-serif;font-size:10px;font-weight:500;padding:8px 0;transition:color .2s}
+.bnav-item.active{color:var(--gold)}.bnav-ico{font-size:20px}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--surf2);border:1px solid var(--bdr);border-radius:var(--r);padding:12px 22px;font-size:14px;font-weight:500;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center}
+#toast.show{opacity:1}#toast.ok{border-color:var(--ok);color:var(--ok)}#toast.err{border-color:var(--danger);color:var(--danger)}
+#loader{position:fixed;inset:0;background:rgba(10,10,10,.85);display:flex;align-items:center;justify-content:center;z-index:9998}
+.spinner{width:28px;height:28px;border-radius:50%;border:2px solid var(--bdr);border-top-color:var(--gold);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rsm)}
+.tsw{position:relative;width:46px;height:26px;flex-shrink:0}.tsw input{opacity:0;width:0;height:0}
+.ttrack{position:absolute;inset:0;background:var(--surf3);border-radius:13px;cursor:pointer;transition:.3s}
+.ttrack::before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:var(--dim);border-radius:50%;transition:.3s}
+input:checked+.ttrack{background:var(--gold)}input:checked+.ttrack::before{transform:translateX(20px);background:#0A0A0A}
+.badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;flex-shrink:0}
+.badge-ok{background:rgba(76,175,125,.15);color:var(--ok)}.badge-no{background:rgba(224,85,85,.15);color:var(--danger)}
+.hidden{display:none!important}.fc{display:flex;flex-direction:column}.g8{gap:8px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+.tmuted{color:var(--muted)}.tgold{color:var(--gold)}.tc{text-align:center}.f13{font-size:13px}.f14{font-size:14px}
+/* LOGIN */
+#screen-login{align-items:center;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 50% -10%,rgba(212,168,92,.1) 0%,transparent 55%)}
+.login-card{width:100%;max-width:400px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rlg);padding:44px 36px;display:flex;flex-direction:column;gap:30px}
+.login-logo{display:flex;flex-direction:column;align-items:center;gap:12px}
+.login-tagline{font-family:'Cormorant Garamond',serif;font-size:13px;letter-spacing:.45em;color:var(--gold);text-transform:uppercase}
+.login-title{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;line-height:1.2}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:12px;padding:15px;border-radius:var(--r);background:var(--surf2);border:1px solid var(--bdr);color:var(--text);font-size:15px;font-weight:500;cursor:pointer;transition:all .2s;width:100%;font-family:'Outfit',sans-serif}
+.google-btn:hover{border-color:var(--gold);background:var(--surf3)}
+/* PATH */
+#screen-path{align-items:center;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 50% -5%,rgba(212,168,92,.09) 0%,transparent 55%)}
+.path-card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:28px}
+.path-title{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:700;text-align:center;line-height:1.2}
+.path-opt{background:var(--surf);border:2px solid var(--bdr);border-radius:var(--rlg);padding:24px 22px;cursor:pointer;transition:all .25s;display:flex;align-items:flex-start;gap:16px}
+.path-opt:hover{border-color:var(--gold);background:var(--surf2);transform:translateY(-2px)}
+.path-opt-ico{font-size:30px;flex-shrink:0;margin-top:2px}
+.path-opt-title{font-size:17px;font-weight:700;margin-bottom:5px}
+/* PHONE */
+#screen-phone{align-items:center;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 50% -10%,rgba(212,168,92,.08) 0%,transparent 55%)}
+.phone-card{width:100%;max-width:400px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rlg);padding:40px 32px;display:flex;flex-direction:column;gap:22px}
+.otp-row{display:flex;gap:8px;justify-content:center}
+.otp-digit{width:46px;height:56px;text-align:center;font-size:22px;font-weight:700;background:var(--surf2);border:1px solid var(--bdr);border-radius:var(--rsm);color:var(--text);outline:none;transition:border-color .2s}
+.otp-digit:focus{border-color:var(--gold)}.phone-row{display:flex;gap:8px}.phone-prefix{width:108px;flex-shrink:0}
+/* ONBOARD */
+#screen-onboard,#screen-onboard-jamb{background:radial-gradient(ellipse at 50% -5%,rgba(212,168,92,.07) 0%,transparent 50%)}
+.ob-prog{display:flex;gap:4px;padding:20px 24px 0}
+.pseg{flex:1;height:3px;background:var(--bdr);border-radius:2px;transition:background .4s}.pseg.done{background:var(--gold)}
+.ob-step{display:none;flex:1;flex-direction:column;padding:28px 24px 32px;gap:20px}.ob-step.active{display:flex}
+.ob-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;line-height:1.2}
+.year-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.year-opt{background:var(--surf2);border:2px solid var(--bdr);border-radius:var(--r);padding:18px 14px;cursor:pointer;text-align:center;transition:all .2s}
+.year-opt:hover{border-color:var(--gold-bdr)}.year-opt.sel{border-color:var(--gold);background:var(--gold-dim)}
+.yol{font-size:11px;color:var(--muted)}.yov{font-size:20px;font-weight:800;margin-top:4px}.year-opt.sel .yov{color:var(--gold)}
+.ob-nav{display:flex;gap:10px;margin-top:auto}
+/* DASHBOARD */
+#screen-dashboard{padding-bottom:80px}
+.dash-header{padding:24px 20px 16px}
+.dash-greet{font-size:13px;color:var(--muted)}
+.dash-name{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;margin-top:2px}
+.trial-pill{display:inline-flex;align-items:center;gap:6px;background:var(--gold-dim);border:1px solid var(--gold-bdr);border-radius:20px;padding:6px 14px;font-size:12px;color:var(--gold);font-weight:500;margin-top:10px}
+.sec-lbl{padding:0 20px 12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.mode-cards{padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.mode-card{display:flex;align-items:center;gap:16px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rlg);padding:22px 20px;cursor:pointer;transition:all .22s}
+.mode-card:hover{border-color:var(--gold);background:var(--surf2);transform:translateY(-2px);box-shadow:0 8px 28px rgba(212,168,92,.08)}
+.mc-ico{width:52px;height:52px;border-radius:12px;background:var(--gold-dim);border:1px solid var(--gold-bdr);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.mc-info{flex:1}.mc-title{font-size:17px;font-weight:700}.mc-desc{font-size:13px;color:var(--muted);margin-top:3px}
+.ann-bar{margin:0 16px 12px;background:var(--gold-dim);border:1px solid var(--gold-bdr);border-radius:var(--rsm);padding:12px 16px;font-size:13px;color:var(--gold);line-height:1.55}
+/* COURSES */
+#screen-courses{padding-bottom:80px}
+.cl-wrap{padding:0 16px;display:flex;flex-direction:column;gap:10px}
+.course-card{display:flex;align-items:center;gap:16px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:18px 20px;cursor:pointer;transition:all .2s}
+.course-card:hover{border-color:var(--gold);background:var(--surf2);transform:translateY(-1px)}
+.cico{width:46px;height:46px;border-radius:10px;background:var(--gold-dim);border:1px solid var(--gold-bdr);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.cinfo{flex:1;min-width:0}.ccode{font-size:16px;font-weight:700}.cname{font-size:13px;color:var(--muted);margin-top:2px}.cmeta{font-size:11px;color:var(--dim);margin-top:4px}
+.course-card.locked{opacity:.55;cursor:default}.course-card.locked:hover{border-color:var(--bdr);background:var(--surf);transform:none}
+.math-tag{display:inline-block;padding:2px 7px;background:rgba(212,168,92,.12);border:1px solid var(--gold-bdr);border-radius:4px;font-size:10px;color:var(--gold);font-weight:700;margin-left:6px;vertical-align:middle}
+.no-courses{padding:60px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}
+/* EXAM */
+#screen-exam{background:var(--bg)}
+.exam-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--surf);border-bottom:1px solid var(--bdr)}
+.exam-lbl-row{display:flex;align-items:center;gap:10px}
+.exam-course{font-size:15px;font-weight:700}
+.etimer{display:flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--bdr);border-radius:8px;padding:8px 14px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;transition:border-color .3s,color .3s}
+.etimer.warn{border-color:var(--danger);color:var(--danger)}
+.eprog-track{height:3px;background:var(--bdr)}.eprog-fill{height:100%;background:var(--gold);transition:width .3s}
+.exam-body{flex:1;padding:24px 20px;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
+.q-counter{font-size:12px;color:var(--muted);text-align:right}
+.q-text{font-size:18px;font-weight:600;line-height:1.55}.q-hint{font-size:13px;color:var(--muted);margin-top:5px}
+.opts-wrap{display:flex;flex-direction:column;gap:10px}
+.opt-btn{display:flex;align-items:center;gap:14px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;cursor:pointer;transition:all .2s;text-align:left;font-family:'Outfit',sans-serif;font-size:14px;color:var(--text);width:100%}
+.opt-btn:hover{border-color:var(--gold);background:var(--gold-dim)}.opt-btn.sel{border-color:var(--gold);background:var(--gold-dim)}
+.opt-letter{width:34px;height:34px;border-radius:50%;flex-shrink:0;background:var(--surf2);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;transition:all .2s}
+.opt-btn.sel .opt-letter{background:var(--gold);color:#0A0A0A;border-color:var(--gold)}
+.exam-foot{padding:16px 20px 32px}
+/* RESULTS */
+#screen-results{padding-bottom:20px}
+.res-hero{padding:36px 20px 28px;display:flex;flex-direction:column;align-items:center;gap:14px;background:radial-gradient(ellipse at 50% 0%,rgba(212,168,92,.1) 0%,transparent 60%)}
+.score-ring{width:120px;height:120px;border-radius:50%;border:3px solid var(--gold);background:var(--gold-dim);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-n{font-size:40px;font-weight:900;color:var(--gold);line-height:1}.score-d{font-size:13px;color:var(--muted)}
+.score-v{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700}.score-t{font-size:13px;color:var(--muted)}
+.res-tabs{display:flex;border-bottom:1px solid var(--bdr);padding:0 20px}
+.res-tab{flex:1;padding:14px 0;text-align:center;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;background:none;border-left:none;border-right:none;border-top:none;font-family:'Outfit',sans-serif;transition:all .2s}
+.res-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.review-list{padding:16px;display:flex;flex-direction:column;gap:12px}
+.review-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;border-left-width:3px}
+.review-card.correct{border-left-color:var(--ok)}.review-card.wrong{border-left-color:var(--danger)}
+.review-q{font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.45}
+.review-ans{font-size:13px;display:flex;align-items:baseline;gap:8px;margin-top:5px}
+.lb-list{padding:16px;display:flex;flex-direction:column;gap:8px}
+.lb-row{display:flex;align-items:center;gap:14px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px}
+.lb-row.me{border-color:var(--gold);background:var(--gold-dim)}
+.lb-rank{width:28px;text-align:center;font-weight:900;font-size:16px}
+.r1{color:#FFD700}.r2{color:#C0C0C0}.r3{color:#CD7F32}
+.lb-av{width:38px;height:38px;border-radius:50%;background:var(--surf3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;overflow:hidden}
+.lb-av img{width:100%;height:100%;object-fit:cover}
+.lb-inf{flex:1}.lb-name{font-size:14px;font-weight:600}.lb-time{font-size:12px;color:var(--muted)}
+.lb-score{font-size:16px;font-weight:900;color:var(--gold)}
+/* PROFILE */
+#screen-profile{padding-bottom:80px}
+.pf-hero{padding:32px 20px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;background:radial-gradient(ellipse at 50% 100%,rgba(212,168,92,.06) 0%,transparent 60%)}
+.av-wrap{position:relative;cursor:pointer}
+.av-circle{width:90px;height:90px;border-radius:50%;border:3px solid var(--gold);background:var(--surf2);display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden}
+.av-circle img{width:100%;height:100%;object-fit:cover}
+.av-edit{position:absolute;bottom:2px;right:2px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#0A0A0A;display:flex;align-items:center;justify-content:center;font-size:11px}
+.p-name{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700}.p-uname{font-size:14px;color:var(--muted)}
+.p-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--bdr);margin:0 20px 20px;border-radius:var(--r);overflow:hidden}
+.p-stat{background:var(--surf);padding:14px 8px;text-align:center}.p-stat-val{font-size:20px;font-weight:900;color:var(--gold)}.p-stat-lbl{font-size:11px;color:var(--muted);margin-top:2px}
+.p-section{padding:0 20px 16px;display:flex;flex-direction:column;gap:10px}
+.p-sec-lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px}
+.p-field{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rsm);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.p-field-lbl{font-size:12px;color:var(--muted);margin-bottom:3px}.p-field-val{font-size:15px}
+.sw-mode-btn{margin:0 20px 20px;background:var(--gold-dim);border:1px solid var(--gold-bdr);border-radius:var(--r);padding:16px;cursor:pointer;text-align:center;transition:all .2s;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:var(--gold)}
+.sw-mode-btn:hover{background:rgba(212,168,92,.2)}
+/* PAYWALL */
+#screen-paywall{align-items:center;justify-content:center;padding:40px 24px;background:radial-gradient(ellipse at 50% 20%,rgba(212,168,92,.08) 0%,transparent 60%)}
+.pw-card{width:100%;max-width:400px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rlg);padding:36px 32px;display:flex;flex-direction:column;gap:20px}
+.price-box{text-align:center;padding:22px;background:var(--gold-dim);border:1px solid var(--gold-bdr);border-radius:var(--r)}
+.price-amt{font-size:46px;font-weight:900;color:var(--gold)}.price-per{font-size:14px;color:var(--muted);margin-top:4px}
+.feat-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.feat-list li{display:flex;align-items:center;gap:10px;font-size:14px}
+.feat-list li::before{content:'✓';color:var(--gold);font-weight:800;flex-shrink:0}
+/* ADMIN */
+#screen-admin{padding-bottom:20px}
+.admin-tabs{display:flex;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--bdr);gap:2px;scrollbar-width:none}
+.admin-tabs::-webkit-scrollbar{display:none}
+.atab{padding:13px 16px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;background:none;border:none;border-bottom:2px solid transparent;font-family:'Outfit',sans-serif;transition:all .2s}
+.atab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.apanel{display:none;padding:16px}.apanel.active{display:block}
+.a-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.a-stat{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:18px 16px}
+.a-stat-val{font-size:30px;font-weight:900;color:var(--gold)}.a-stat-lbl{font-size:12px;color:var(--muted);margin-top:2px}
+.s-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--bdr)}
+.s-av{width:38px;height:38px;border-radius:50%;background:var(--surf3);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+.s-info{flex:1;min-width:0}.s-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s-meta{font-size:12px;color:var(--muted)}
+.upload-zone{border:2px dashed var(--bdr);border-radius:var(--r);padding:32px;text-align:center;cursor:pointer;transition:border-color .2s}
+.upload-zone:hover{border-color:var(--gold)}
+.ca-row{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rsm);margin-bottom:8px}
+/* MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:9990;padding:24px}
+.modal-box{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rlg);padding:32px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:16px}
+.cd-num{font-size:38px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;text-align:center;padding:20px;background:var(--surf2);border-radius:var(--r);margin-top:4px}
+.cd-cap{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+@media(max-width:380px){.login-card,.phone-card,.pw-card{padding:28px 20px}.otp-digit{width:40px;height:50px;font-size:19px}.path-opt{padding:18px 16px}}
+</style>
+</head>
+<body>
+<div id="loader"><div class="spinner"></div></div>
+<div id="toast"></div>
+
+<!-- LOGO SNIPPET used inline throughout -->
+<!-- SVG D-b-a stepped gold emblem -->
+
+<!-- ===== LOGIN ===== -->
+<div class="screen active" id="screen-login">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="46" height="62" viewBox="0 0 56 76" fill="none"><rect x="0" y="0" width="56" height="32" rx="5" fill="#D4A85C"/><path d="M8 8 L20 8 Q38 8 38 16 Q38 24 20 24 L8 24 Z" fill="#0A0A0A"/><rect x="0" y="36" width="40" height="22" rx="5" fill="#D4A85C"/><rect x="8" y="40" width="4" height="14" rx="2" fill="#0A0A0A"/><ellipse cx="22" cy="50" rx="9" ry="7" fill="#0A0A0A"/><rect x="0" y="62" width="26" height="14" rx="5" fill="#D4A85C"/><circle cx="15" cy="69" r="5" fill="#0A0A0A"/></svg>
+      <div class="login-tagline">Vola</div>
+    </div>
+    <div><div class="login-title">Welcome.<br>Ready to study?</div><div class="tmuted f14 mt8">Sign in to access your courses and exams.</div></div>
+    <button class="google-btn" onclick="signInGoogle()">
+      <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+    <div class="tc f13 tmuted" style="line-height:1.7">By signing in you agree to our Terms of Service.<br>First 14 days are completely free — no card needed.</div>
+  </div>
+</div>
+
+<!-- ===== PATH SELECTION ===== -->
+<div class="screen" id="screen-path">
+  <div class="path-card">
+    <svg width="44" height="60" viewBox="0 0 56 76" fill="none" style="margin:0 auto"><rect x="0" y="0" width="56" height="32" rx="5" fill="#D4A85C"/><path d="M8 8 L20 8 Q38 8 38 16 Q38 24 20 24 L8 24 Z" fill="#0A0A0A"/><rect x="0" y="36" width="40" height="22" rx="5" fill="#D4A85C"/><rect x="8" y="40" width="4" height="14" rx="2" fill="#0A0A0A"/><ellipse cx="22" cy="50" rx="9" ry="7" fill="#0A0A0A"/><rect x="0" y="62" width="26" height="14" rx="5" fill="#D4A85C"/><circle cx="15" cy="69" r="5" fill="#0A0A0A"/></svg>
+    <div><div class="path-title">Which path<br>are you on?</div><div class="tmuted f14 mt8 tc" style="line-height:1.65">Choose your learning mode. You can switch to University later from your profile.</div></div>
+    <div class="fc g12">
+      <div class="path-opt" onclick="choosePath('university')"><div class="path-opt-ico">🎓</div><div><div class="path-opt-title">University Student</div><div class="tmuted f13" style="line-height:1.55;margin-top:5px">Access CBT practice for your year level. Year 1–5 courses with past questions.</div></div></div>
+      <div class="path-opt" onclick="choosePath('jamb')"><div class="path-opt-ico">📝</div><div><div class="path-opt-title">Preparing for JAMB</div><div class="tmuted f13" style="line-height:1.55;margin-top:5px">Practice all JAMB subjects. 40 questions, 1 hour — just like the real exam.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PHONE ===== -->
+<div class="screen" id="screen-phone">
+  <div class="phone-card">
+    <svg width="34" height="46" viewBox="0 0 56 76" fill="none" style="margin:0 auto"><rect x="0" y="0" width="56" height="32" rx="5" fill="#D4A85C"/><path d="M8 8 L20 8 Q38 8 38 16 Q38 24 20 24 L8 24 Z" fill="#0A0A0A"/><rect x="0" y="36" width="40" height="22" rx="5" fill="#D4A85C"/><rect x="8" y="40" width="4" height="14" rx="2" fill="#0A0A0A"/><ellipse cx="22" cy="50" rx="9" ry="7" fill="#0A0A0A"/><rect x="0" y="62" width="26" height="14" rx="5" fill="#D4A85C"/><circle cx="15" cy="69" r="5" fill="#0A0A0A"/></svg>
+    <div id="ph-step1" class="fc g16">
+      <div><div style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;margin-bottom:6px">Verify your number</div><div class="tmuted f14" style="line-height:1.65">One phone = one account. This keeps Vola fair for everyone.</div></div>
+      <div><label class="lbl">Phone Number</label><div class="phone-row"><select id="ph-prefix" class="phone-prefix"><option value="+234">🇳🇬 +234</option><option value="+233">🇬🇭 +233</option><option value="+254">🇰🇪 +254</option><option value="+1">🇺🇸 +1</option><option value="+44">🇬🇧 +44</option></select><input type="tel" id="ph-number" placeholder="8012345678" maxlength="11"></div></div>
+      <div id="recaptcha-container"></div>
+      <button class="btn btn-gold" onclick="sendOTP()">Send Verification Code</button>
+    </div>
+    <div id="ph-step2" class="hidden fc g16">
+      <div><div style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;margin-bottom:6px">Enter the code</div><div class="tmuted f14" id="otp-desc">We sent a 6-digit code.</div></div>
+      <div class="otp-row"><input class="otp-digit" type="tel" maxlength="1" id="d0"><input class="otp-digit" type="tel" maxlength="1" id="d1"><input class="otp-digit" type="tel" maxlength="1" id="d2"><input class="otp-digit" type="tel" maxlength="1" id="d3"><input class="otp-digit" type="tel" maxlength="1" id="d4"><input class="otp-digit" type="tel" maxlength="1" id="d5"></div>
+      <button class="btn btn-gold" onclick="verifyOTP()">Verify & Continue</button>
+      <button class="btn btn-ghost" onclick="backToPhone()">← Change number</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ONBOARD UNIVERSITY ===== -->
+<div class="screen" id="screen-onboard">
+  <div class="ob-prog"><div class="pseg done" id="ps0"></div><div class="pseg" id="ps1"></div><div class="pseg" id="ps2"></div></div>
+  <div class="ob-step active" id="ob0">
+    <div><div class="ob-title">Set up your<br>profile.</div><div class="tmuted f14 mt8">How other students will know you.</div></div>
+    <div class="fc g12"><div><label class="lbl">Full Name</label><input type="text" id="in-name" placeholder="Your real name"></div><div><label class="lbl">Username</label><input type="text" id="in-uname" placeholder="@coolstudent" oninput="this.value=this.value.replace(/[^a-z0-9_]/gi,'').toLowerCase()"></div></div>
+    <div class="ob-nav mt20"><button class="btn btn-gold" onclick="ob_next(0)">Continue →</button></div>
+  </div>
+  <div class="ob-step" id="ob1">
+    <div><div class="ob-title">Academic<br>details.</div><div class="tmuted f14 mt8">We use this to show you the right courses.</div></div>
+    <div class="fc g12"><div><label class="lbl">University</label><input type="text" id="in-uni" placeholder="e.g. University of Uyo"></div><div><label class="lbl">Faculty</label><input type="text" id="in-faculty" placeholder="e.g. Engineering"></div><div><label class="lbl">Department</label><input type="text" id="in-dept" placeholder="e.g. Civil Engineering"></div></div>
+    <div class="ob-nav mt20"><button class="btn btn-ghost btn-back" onclick="ob_back()">←</button><button class="btn btn-gold" onclick="ob_next(1)">Continue →</button></div>
+  </div>
+  <div class="ob-step" id="ob2">
+    <div><div class="ob-title">What year<br>are you?</div><div class="tmuted f14 mt8">You'll only see courses for your year. Update anytime in profile.</div></div>
+    <div class="year-grid"><div class="year-opt" data-y="1" onclick="pickYear(1)"><div class="yol">Year</div><div class="yov">1</div></div><div class="year-opt" data-y="2" onclick="pickYear(2)"><div class="yol">Year</div><div class="yov">2</div></div><div class="year-opt" data-y="3" onclick="pickYear(3)"><div class="yol">Year</div><div class="yov">3</div></div><div class="year-opt" data-y="4" onclick="pickYear(4)"><div class="yol">Year</div><div class="yov">4</div></div><div class="year-opt" data-y="5" onclick="pickYear(5)"><div class="yol">Year</div><div class="yov">5</div></div></div>
+    <div class="ob-nav mt20"><button class="btn btn-ghost btn-back" onclick="ob_back()">←</button><button class="btn btn-gold" onclick="ob_finish('university')">Finish Setup →</button></div>
+  </div>
+</div>
+
+<!-- ===== ONBOARD JAMB ===== -->
+<div class="screen" id="screen-onboard-jamb">
+  <div class="ob-prog"><div class="pseg done"></div><div class="pseg" id="jps1"></div></div>
+  <div class="ob-step active" id="jb0" style="display:flex">
+    <div><div class="ob-title">Set up your<br>profile.</div><div class="tmuted f14 mt8">How other students will know you on Vola.</div></div>
+    <div class="fc g12"><div><label class="lbl">Full Name</label><input type="text" id="jin-name" placeholder="Your real name"></div><div><label class="lbl">Username</label><input type="text" id="jin-uname" placeholder="@coolstudent" oninput="this.value=this.value.replace(/[^a-z0-9_]/gi,'').toLowerCase()"></div></div>
+    <div class="ob-nav mt20"><button class="btn btn-gold" onclick="jb_next()">Continue →</button></div>
+  </div>
+  <div class="ob-step" id="jb1">
+    <div><div class="ob-title">Your school<br>details.</div><div class="tmuted f14 mt8">Tell us about your current school.</div></div>
+    <div class="fc g12">
+      <div><label class="lbl">Secondary School Name</label><input type="text" id="jin-school" placeholder="e.g. Government College Uyo"></div>
+      <div><label class="lbl">State of Origin</label><select id="jin-state"><option value="">Select state…</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT Abuja</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select></div>
+    </div>
+    <div class="ob-nav mt20"><button class="btn btn-ghost btn-back" onclick="jb_back()">←</button><button class="btn btn-gold" onclick="ob_finish('jamb')">Finish Setup →</button></div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="screen" id="screen-dashboard">
+  <div class="dash-header">
+    <div class="dash-greet">Good day,</div>
+    <div class="dash-name" id="dash-name">Student</div>
+    <div class="trial-pill" id="trial-pill">⏳ <span id="trial-txt">14 days free trial</span></div>
+  </div>
+  <div id="ann-area"></div>
+  <div class="sec-lbl" id="mode-lbl">Choose Mode</div>
+  <div class="mode-cards" id="mode-cards"></div>
+  <nav class="bnav">
+    <button class="bnav-item active" onclick="goTab('dashboard')"><span class="bnav-ico">🏠</span>Home</button>
+    <button class="bnav-item" onclick="goTab('profile')"><span class="bnav-ico">👤</span>Profile</button>
+  </nav>
+</div>
+
+<!-- ===== COURSES ===== -->
+<div class="screen" id="screen-courses">
+  <div class="top-nav">
+    <button class="nav-ghost" onclick="showScreen('dashboard')">← Back</button>
+    <div class="top-nav-title" id="cl-title">Courses</div>
+    <div style="width:60px"></div>
+  </div>
+  <div style="padding:12px 16px 0">
+    <div class="cl-wrap" id="cl-wrap"></div>
+    <div id="cl-empty" class="no-courses hidden"><div style="font-size:36px">📚</div><div style="font-weight:700">No courses yet</div><div class="f13">Courses will appear here once added.</div></div>
+  </div>
+</div>
+
+<!-- ===== EXAM ===== -->
+<div class="screen" id="screen-exam">
+  <div class="exam-hdr">
+    <div class="exam-lbl-row">
+      <svg width="22" height="30" viewBox="0 0 56 76" fill="none"><rect x="0" y="0" width="56" height="32" rx="5" fill="#D4A85C"/><path d="M8 8 L20 8 Q38 8 38 16 Q38 24 20 24 L8 24 Z" fill="#0A0A0A"/><rect x="0" y="36" width="40" height="22" rx="5" fill="#D4A85C"/><rect x="8" y="40" width="4" height="14" rx="2" fill="#0A0A0A"/><ellipse cx="22" cy="50" rx="9" ry="7" fill="#0A0A0A"/><rect x="0" y="62" width="26" height="14" rx="5" fill="#D4A85C"/><circle cx="15" cy="69" r="5" fill="#0A0A0A"/></svg>
+      <div class="exam-course" id="exam-lbl">—</div>
+    </div>
+    <div class="etimer" id="etimer">⏱ <span id="timer-txt">—</span></div>
+  </div>
+  <div class="eprog-track"><div class="eprog-fill" id="eprog" style="width:5%"></div></div>
+  <div class="exam-body">
+    <div class="q-counter" id="q-counter">Question 1 of 20</div>
+    <div><div class="q-text" id="q-text">Loading…</div><div class="q-hint">Choose the best answer.</div></div>
+    <div class="opts-wrap" id="opts-wrap"></div>
+  </div>
+  <div class="exam-foot"><button class="btn btn-gold" id="next-btn" onclick="nextQ()" disabled>Next →</button></div>
+</div>
+
+<!-- ===== RESULTS ===== -->
+<div class="screen" id="screen-results">
+  <div class="top-nav"><button class="nav-ghost" onclick="toDash()">← Back</button><div class="top-nav-title">Results</div><div style="width:60px"></div></div>
+  <div class="res-hero">
+    <div class="score-ring"><div class="score-n" id="r-score">0</div><div class="score-d" id="r-denom">/20</div></div>
+    <div class="score-v" id="r-verdict">Well done!</div>
+    <div class="score-t" id="r-time">Completed in 0m 0s</div>
+  </div>
+  <div class="res-tabs">
+    <button class="res-tab active" onclick="resTab('review',this)">Review Answers</button>
+    <button class="res-tab" onclick="resTab('lb',this)">Leaderboard</button>
+  </div>
+  <div id="panel-review"><div class="review-list" id="review-list"></div></div>
+  <div id="panel-lb" class="hidden"><div class="lb-list" id="lb-list"></div></div>
+</div>
+
+<!-- ===== PROFILE ===== -->
+<div class="screen" id="screen-profile">
+  <div class="top-nav"><div class="top-nav-title">Profile</div><button class="nav-ghost" onclick="doSignOut()">Sign out</button></div>
+  <div class="pf-hero">
+    <div class="av-wrap" onclick="document.getElementById('av-input').click()">
+      <div class="av-circle" id="pf-av">👤</div><div class="av-edit">✏</div>
+    </div>
+    <input type="file" id="av-input" accept="image/*" class="hidden" onchange="uploadAv(event)">
+    <div class="p-name" id="pf-name">—</div><div class="p-uname" id="pf-uname">@—</div>
+  </div>
+  <div class="p-stats">
+    <div class="p-stat"><div class="p-stat-val" id="st-taken">0</div><div class="p-stat-lbl">Exams</div></div>
+    <div class="p-stat"><div class="p-stat-val" id="st-best">—</div><div class="p-stat-lbl">Best Score</div></div>
+    <div class="p-stat"><div class="p-stat-val" id="st-rank">#—</div><div class="p-stat-lbl">Best Rank</div></div>
+  </div>
+  <div id="pf-switch-area"></div>
+  <div class="p-section">
+    <div class="p-sec-lbl">Academic Info</div>
+    <div class="p-field" style="cursor:pointer" onclick="editYearLevel()"><div><div class="p-field-lbl">Year / Mode</div><div class="p-field-val" id="pf-year">—</div></div><span class="tmuted">›</span></div>
+    <div id="pf-academic-fields"></div>
+  </div>
+  <div class="p-section">
+    <div class="p-sec-lbl">Subscription</div>
+    <div class="p-field"><div><div class="p-field-lbl">Status</div><div class="p-field-val" id="pf-sub">Free Trial</div></div><button class="btn btn-gold btn-sm" id="pf-sub-btn" onclick="showScreen('paywall')">Subscribe</button></div>
+  </div>
+  <nav class="bnav">
+    <button class="bnav-item" onclick="goTab('dashboard')"><span class="bnav-ico">🏠</span>Home</button>
+    <button class="bnav-item active" onclick="goTab('profile')"><span class="bnav-ico">👤</span>Profile</button>
+  </nav>
+</div>
+
+<!-- ===== PAYWALL ===== -->
+<div class="screen" id="screen-paywall">
+  <div class="pw-card" style="margin:auto">
+    <div class="tc">
+      <svg width="44" height="60" viewBox="0 0 56 76" fill="none" style="margin:0 auto 16px"><rect x="0" y="0" width="56" height="32" rx="5" fill="#D4A85C"/><path d="M8 8 L20 8 Q38 8 38 16 Q38 24 20 24 L8 24 Z" fill="#0A0A0A"/><rect x="0" y="36" width="40" height="22" rx="5" fill="#D4A85C"/><rect x="8" y="40" width="4" height="14" rx="2" fill="#0A0A0A"/><ellipse cx="22" cy="50" rx="9" ry="7" fill="#0A0A0A"/><rect x="0" y="62" width="26" height="14" rx="5" fill="#D4A85C"/><circle cx="15" cy="69" r="5" fill="#0A0A0A"/></svg>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700">Trial has ended</div>
+      <div class="tmuted f14 mt8">Subscribe to keep practising and access all courses.</div>
+    </div>
+    <div class="price-box"><div class="price-amt">₦1,000</div><div class="price-per">per month · all courses included</div></div>
+    <ul class="feat-list"><li>Access every course on Vola</li><li>Detailed answer review after every exam</li><li>Full leaderboard rankings</li><li>2 practice attempts per day per course</li><li>New courses added regularly</li></ul>
+    <button class="btn btn-gold" onclick="startPayment()">Subscribe Now — ₦1,000/month</button>
+    <button class="btn btn-ghost" onclick="toDash()">Browse (View Only)</button>
+  </div>
+</div>
+
+<!-- ===== ADMIN ===== -->
+<div class="screen" id="screen-admin">
+  <div class="top-nav">
+    <div style="display:flex;align-items:center;gap:8px">
+      <svg width="20" height="27" viewBox="0 0 56 76" fill="none"><rect x="0" y="0" width="56" height="32" rx="5" fill="#D4A85C"/><path d="M8 8 L20 8 Q38 8 38 16 Q38 24 20 24 L8 24 Z" fill="#0A0A0A"/><rect x="0" y="36" width="40" height="22" rx="5" fill="#D4A85C"/><rect x="8" y="40" width="4" height="14" rx="2" fill="#0A0A0A"/><ellipse cx="22" cy="50" rx="9" ry="7" fill="#0A0A0A"/><rect x="0" y="62" width="26" height="14" rx="5" fill="#D4A85C"/><circle cx="15" cy="69" r="5" fill="#0A0A0A"/></svg>
+      <div class="top-nav-title">Admin · Vola</div>
+    </div>
+    <button class="nav-ghost" onclick="doSignOut()">Sign out</button>
+  </div>
+  <div class="admin-tabs">
+    <button class="atab active" onclick="aTab('overview',this)">Overview</button>
+    <button class="atab" onclick="aTab('students',this)">Students</button>
+    <button class="atab" onclick="aTab('uni-courses',this)">Uni Courses</button>
+    <button class="atab" onclick="aTab('jamb-subjects',this)">JAMB Subjects</button>
+    <button class="atab" onclick="aTab('announce',this)">Announce</button>
+    <button class="atab" onclick="aTab('settings',this)">Settings</button>
+  </div>
+  <!-- Overview -->
+  <div class="apanel active" id="ap-overview">
+    <div class="a-stat-grid">
+      <div class="a-stat"><div class="a-stat-val" id="ast-total">0</div><div class="a-stat-lbl">Total Students</div></div>
+      <div class="a-stat"><div class="a-stat-val" id="ast-subs">0</div><div class="a-stat-lbl">Subscribers</div></div>
+      <div class="a-stat"><div class="a-stat-val" id="ast-rev">₦0</div><div class="a-stat-lbl">Est. Revenue</div></div>
+      <div class="a-stat"><div class="a-stat-val" id="ast-exams">0</div><div class="a-stat-lbl">Exams Taken</div></div>
+    </div>
+    <div class="a-stat-grid">
+      <div class="a-stat"><div class="a-stat-val" id="ast-uni">0</div><div class="a-stat-lbl">Uni Students</div></div>
+      <div class="a-stat"><div class="a-stat-val" id="ast-jamb">0</div><div class="a-stat-lbl">JAMB Students</div></div>
+    </div>
+    <button class="btn btn-outline" onclick="exportCSV()">📊 Export Student Data (CSV)</button>
+  </div>
+  <!-- Students -->
+  <div class="apanel" id="ap-students">
+    <input type="text" placeholder="Search by name or email…" id="s-search" oninput="filterStudents()" style="margin-bottom:14px">
+    <div id="s-list"><div class="tmuted tc" style="padding:30px">Loading…</div></div>
+  </div>
+  <!-- Uni Courses -->
+  <div class="apanel" id="ap-uni-courses">
+    <div style="font-weight:700">Add University Course</div>
+    <div class="tmuted f13 mt8" style="margin-bottom:14px">CSV columns: Question, OptionA, OptionB, OptionC, OptionD, Answer</div>
+    <div class="fc g12">
+      <div><label class="lbl">Course Code</label><input type="text" id="uc-code" placeholder="e.g. GET 215"></div>
+      <div><label class="lbl">Course Name</label><input type="text" id="uc-name" placeholder="e.g. Strength of Materials"></div>
+      <div><label class="lbl">Year Level</label><select id="uc-year"><option value="1">Year 1</option><option value="2" selected>Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="5">Year 5</option></select></div>
+      <div class="toggle-row"><div><div style="font-size:14px;font-weight:600">Math-Based Course</div><div class="tmuted f13 mt8">Exam time = 20 min. Non-math = 10 min.</div></div><label class="tsw"><input type="checkbox" id="uc-math"><span class="ttrack"></span></label></div>
+      <div class="upload-zone" onclick="document.getElementById('uc-file').click()"><div style="font-size:28px;margin-bottom:8px">📄</div><div style="font-weight:600;margin-bottom:4px">Click to upload question bank</div><div class="tmuted f13">CSV format</div><input type="file" id="uc-file" accept=".csv,.json" class="hidden" onchange="loadQB(event,'uni')"></div>
+      <div id="uc-qb-info" class="hidden" style="background:var(--surf2);border-radius:var(--rsm);padding:12px;font-size:13px;color:var(--gold)"></div>
+      <button class="btn btn-gold" onclick="saveCourse('uni')">Add Course</button>
+    </div>
+    <div style="margin-top:28px"><div class="sec-lbl" style="padding:0 0 12px">Existing University Courses</div><div id="uni-courses-list"></div></div>
+  </div>
+  <!-- JAMB Subjects -->
+  <div class="apanel" id="ap-jamb-subjects">
+    <div style="font-weight:700">Add JAMB Subject</div>
+    <div class="tmuted f13 mt8" style="margin-bottom:14px">Add any subject — Biology, Physics, Chemistry, Mathematics, English, Literature, etc. No limit.</div>
+    <div class="fc g12">
+      <div><label class="lbl">Subject Name</label><input type="text" id="js-name" placeholder="e.g. Biology"></div>
+      <div class="toggle-row"><div><div style="font-size:14px;font-weight:600">Math-Based Subject</div><div class="tmuted f13 mt8">e.g. Mathematics, Physics. Marks the subject for students.</div></div><label class="tsw"><input type="checkbox" id="js-math"><span class="ttrack"></span></label></div>
+      <div class="upload-zone" onclick="document.getElementById('js-file').click()"><div style="font-size:28px;margin-bottom:8px">📄</div><div style="font-weight:600;margin-bottom:4px">Upload question bank</div><div class="tmuted f13">CSV — as many questions as you have</div><input type="file" id="js-file" accept=".csv,.json" class="hidden" onchange="loadQB(event,'jamb')"></div>
+      <div id="js-qb-info" class="hidden" style="background:var(--surf2);border-radius:var(--rsm);padding:12px;font-size:13px;color:var(--gold)"></div>
+      <button class="btn btn-gold" onclick="saveCourse('jamb')">Add JAMB Subject</button>
+    </div>
+    <div style="margin-top:28px"><div class="sec-lbl" style="padding:0 0 12px">Existing JAMB Subjects</div><div id="jamb-subjects-list"></div></div>
+  </div>
+  <!-- Announce -->
+  <div class="apanel" id="ap-announce">
+    <div style="font-weight:700">Send Announcement</div>
+    <div class="tmuted f13 mt8" style="margin-bottom:14px">All students see this as a gold banner at the top of their dashboard.</div>
+    <textarea id="ann-text" placeholder="Type your announcement here…"></textarea>
+    <button class="btn btn-gold mt12" onclick="pushAnn()">Send to All Students</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="clearAnn()">Clear Announcement</button>
+  </div>
+  <!-- Settings -->
+  <div class="apanel" id="ap-settings">
+    <div style="font-weight:700;margin-bottom:16px">Platform Settings</div>
+    <div class="fc g12">
+      <div class="toggle-row"><div><div style="font-size:14px;font-weight:600">Payment Active</div><div class="tmuted f13 mt8">Require subscription after 14-day trial</div></div><label class="tsw"><input type="checkbox" id="pay-toggle" onchange="setSetting('paymentActive',this.checked)"><span class="ttrack"></span></label></div>
+      <div class="toggle-row"><div><div style="font-size:14px;font-weight:600">Open Registrations</div><div class="tmuted f13 mt8">Allow new students to sign up</div></div><label class="tsw"><input type="checkbox" id="reg-toggle" checked onchange="setSetting('registrationsOpen',this.checked)"><span class="ttrack"></span></label></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// FIREBASE CONFIG — paste your config here
+// ============================================================
+const FIREBASE_CONFIG = {
+  apiKey:"REPLACE_WITH_YOUR_API_KEY",
+  authDomain:"REPLACE_WITH_YOUR_PROJECT.firebaseapp.com",
+  projectId:"REPLACE_WITH_YOUR_PROJECT_ID",
+  storageBucket:"REPLACE_WITH_YOUR_PROJECT.appspot.com",
+  messagingSenderId:"REPLACE_WITH_SENDER_ID",
+  appId:"REPLACE_WITH_APP_ID"
+};
+const PAYSTACK_KEY = "pk_live_REPLACE_WITH_YOUR_PAYSTACK_KEY";
+const ADMINS = ['umohntuenlaurel@gmail.com','monitizedlaurel@gmail.com'];
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth=firebase.auth(), db=firebase.firestore(), stor=firebase.storage();
+
+let CU=null,UP=null,OB_STEP=0,OB_YEAR=null,JB_STEP=0,EXAM={},ALL_STUDENTS=[],PQB_UNI=null,PQB_JAMB=null,CONFIRM_RESULT=null;
+
+const $=id=>document.getElementById(id);
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));const el=$('screen-'+id);if(el)el.classList.add('active');}
+function loader(on){$('loader').style.display=on?'flex':'none';}
+function toast(msg,type=''){const el=$('toast');el.textContent=msg;el.className='toast show'+(type?' '+type:'');setTimeout(()=>el.classList.remove('show'),3400);}
+function daysLeft(ts){if(!ts||!ts.toMillis)return 14;return Math.max(0,14-Math.floor((Date.now()-ts.toMillis())/86400000));}
+function fmt(s){const m=Math.floor(s/60),sec=s%60;return m+':'+(String(sec).padStart(2,'0'));}
+function fingerprint(){try{const c=document.createElement('canvas');const ctx=c.getContext('2d');ctx.font='14px Arial';ctx.fillText('Vola',2,14);const raw=[navigator.userAgent,screen.width+'x'+screen.height,Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.hardwareConcurrency||'',c.toDataURL().slice(-40)].join('|');return btoa(raw).slice(0,32);}catch(e){return 'fp_'+Math.random().toString(36).slice(2,14);}}
+
+// AUTH
+auth.onAuthStateChanged(async user=>{
+  loader(true);
+  if(!user){loader(false);showScreen('login');return;}
+  CU=user;
+  if(ADMINS.includes(user.email)){loader(false);await loadAdmin();showScreen('admin');return;}
+  const snap=await db.collection('users').doc(user.uid).get();
+  if(!snap.exists){loader(false);showScreen('path');return;}
+  UP=snap.data();
+  if(UP.banned){loader(false);toast('Account suspended.','err');await auth.signOut();showScreen('login');return;}
+  if(!UP.onboarded){loader(false);if(UP.path==='jamb')showScreen('onboard-jamb');else showScreen('onboard');return;}
+  if(!UP.phoneVerified){loader(false);showScreen('phone');setupRecaptcha();return;}
+  loader(false);await loadDashboard();showScreen('dashboard');
+});
+
+async function signInGoogle(){try{loader(true);await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){loader(false);toast('Sign in failed.','err');}}
+async function doSignOut(){await auth.signOut();CU=null;UP=null;showScreen('login');}
+
+// PATH
+async function choosePath(path){
+  loader(true);
+  await db.collection('users').doc(CU.uid).set({uid:CU.uid,email:CU.email,path,onboarded:false,phoneVerified:false,banned:false,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  loader(false);showScreen('phone');setupRecaptcha();
+}
+
+// PHONE
+function setupRecaptcha(){if(window._rcv)return;window._rcv=new firebase.auth.RecaptchaVerifier('recaptcha-container',{size:'normal',callback:()=>{}});window._rcv.render();}
+async function sendOTP(){
+  const prefix=$('ph-prefix').value,num=$('ph-number').value.trim();
+  if(!num||num.length<7){toast('Enter a valid phone number.','err');return;}
+  const full=prefix+num;
+  const pd=await db.collection('phones').doc(btoa(full)).get();
+  if(pd.exists){toast('This number is already linked to an account.','err');return;}
+  try{loader(true);CONFIRM_RESULT=await CU.linkWithPhoneNumber(full,window._rcv);$('ph-step1').classList.add('hidden');$('ph-step2').classList.remove('hidden');$('otp-desc').textContent='We sent a code to '+full;wireOTP();loader(false);$('d0').focus();}
+  catch(e){loader(false);toast('Could not send code: '+(e.code||e.message),'err');}
+}
+function wireOTP(){for(let i=0;i<6;i++){const el=$('d'+i);el.addEventListener('input',()=>{if(el.value&&i<5)$('d'+(i+1)).focus();});el.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!el.value&&i>0)$('d'+(i-1)).focus();});}}
+async function verifyOTP(){
+  const code=[0,1,2,3,4,5].map(i=>$('d'+i).value).join('');
+  if(code.length<6){toast('Enter the full 6-digit code.','err');return;}
+  try{loader(true);await CONFIRM_RESULT.confirm(code);
+    const prefix=$('ph-prefix').value,num=$('ph-number').value.trim(),full=prefix+num,fp=fingerprint();
+    await db.collection('phones').doc(btoa(full)).set({uid:CU.uid,ts:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection('fingerprints').doc(fp).set({uid:CU.uid,ts:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection('users').doc(CU.uid).update({phoneVerified:true,fingerprint:fp});
+    const snap=await db.collection('users').doc(CU.uid).get();
+    const path=snap.data().path;
+    loader(false);if(path==='jamb')showScreen('onboard-jamb');else showScreen('onboard');
+  }catch(e){loader(false);toast('Invalid code. Try again.','err');}
+}
+function backToPhone(){$('ph-step1').classList.remove('hidden');$('ph-step2').classList.add('hidden');}
+
+// ONBOARD UNI
+function ob_prog(s){[0,1,2].forEach(i=>$('ps'+i).classList.toggle('done',i<=s));}
+function ob_next(from){
+  if(from===0){if(!$('in-name').value.trim()){toast('Enter your full name.','err');return;}if($('in-uname').value.trim().length<3){toast('Username must be at least 3 characters.','err');return;}}
+  if(from===1){if(!$('in-uni').value.trim()){toast('Enter your university name.','err');return;}}
+  $('ob'+from).classList.remove('active');OB_STEP=from+1;$('ob'+OB_STEP).classList.add('active');ob_prog(OB_STEP);
+}
+function ob_back(){$('ob'+OB_STEP).classList.remove('active');OB_STEP--;$('ob'+OB_STEP).classList.add('active');ob_prog(OB_STEP);}
+function pickYear(y){OB_YEAR=y;document.querySelectorAll('.year-opt').forEach(el=>el.classList.toggle('sel',parseInt(el.dataset.y)===y));}
+
+// ONBOARD JAMB
+function jb_next(){if(!$('jin-name').value.trim()){toast('Enter your full name.','err');return;}if($('jin-uname').value.trim().length<3){toast('Username must be at least 3 characters.','err');return;}$('jb0').classList.remove('active');JB_STEP=1;$('jb1').classList.add('active');$('jps1').classList.add('done');}
+function jb_back(){$('jb1').classList.remove('active');JB_STEP=0;$('jb0').classList.add('active');$('jps1').classList.remove('done');}
+
+// FINISH ONBOARD
+async function ob_finish(path){
+  let data={};
+  if(path==='university'){
+    if(OB_YEAR===null){toast('Select your year level.','err');return;}
+    data={name:$('in-name').value.trim(),username:$('in-uname').value.trim().toLowerCase(),university:$('in-uni').value.trim(),faculty:$('in-faculty').value.trim(),department:$('in-dept').value.trim(),yearLevel:OB_YEAR,path:'university'};
+  }else{
+    if(!$('jin-school').value.trim()){toast('Enter your school name.','err');return;}
+    if(!$('jin-state').value){toast('Select your state.','err');return;}
+    data={name:$('jin-name').value.trim(),username:$('jin-uname').value.trim().toLowerCase(),school:$('jin-school').value.trim(),state:$('jin-state').value,yearLevel:0,path:'jamb'};
+  }
+  loader(true);
+  const fp=fingerprint();
+  const full={...data,uid:CU.uid,email:CU.email,photoURL:CU.photoURL||'',subscribed:false,onboarded:true,banned:false,examsTaken:0,fingerprint:fp,trialStart:firebase.firestore.FieldValue.serverTimestamp(),createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  await db.collection('users').doc(CU.uid).set(full,{merge:true});
+  UP=full;loader(false);await loadDashboard();showScreen('dashboard');
+}
+
+// DASHBOARD
+async function loadDashboard(){
+  const snap=await db.collection('users').doc(CU.uid).get();UP=snap.data();
+  $('dash-name').textContent=(UP.name||'Student').split(' ')[0];
+  const settings=((await db.collection('settings').doc('platform').get()).data())||{};
+  const pill=$('trial-pill');
+  if(UP.subscribed){pill.innerHTML='✓ <span style="color:var(--ok)">Subscribed</span>';pill.style.borderColor='rgba(76,175,125,.3)';pill.style.background='rgba(76,175,125,.1)';}
+  else{const dl=daysLeft(UP.trialStart);if(dl>0){$('trial-txt').textContent=dl+' days free trial left';}else{$('trial-txt').textContent='Trial expired';pill.style.borderColor='rgba(224,85,85,.3)';$('trial-txt').style.color='var(--danger)';if(settings.paymentActive){showScreen('paywall');return;}}}
+  $('ann-area').innerHTML=settings.announcement?`<div class="ann-bar">📢 ${settings.announcement}</div>`:'';
+  const cards=$('mode-cards');cards.innerHTML='';
+  if(UP.path==='jamb'){
+    $('mode-lbl').textContent='JAMB Subjects';
+    mkModeCard(cards,'📝','JAMB Prep','All JAMB subjects · 40 questions · 1 hour',()=>loadCourses('jamb'));
+  }else{
+    $('mode-lbl').textContent='University CBT';
+    mkModeCard(cards,'🎓','University CBT','Year '+UP.yearLevel+' courses · timed exams',()=>loadCourses('uni'));
+  }
+}
+function mkModeCard(ct,ico,title,desc,fn){const el=document.createElement('div');el.className='mode-card';el.innerHTML=`<div class="mc-ico">${ico}</div><div class="mc-info"><div class="mc-title">${title}</div><div class="mc-desc">${desc}</div></div><div style="color:var(--muted);font-size:22px">›</div>`;el.onclick=fn;ct.appendChild(el);}
+
+// COURSE LIST
+async function loadCourses(mode){
+  showScreen('courses');
+  const wrap=$('cl-wrap'),empty=$('cl-empty');
+  wrap.innerHTML='<div class="tmuted tc" style="padding:20px;font-size:13px">Loading…</div>';
+  empty.classList.add('hidden');
+  let snap;
+  if(mode==='uni'){$('cl-title').textContent='Year '+UP.yearLevel+' Courses';snap=await db.collection('courses').where('type','==','uni').where('yearLevel','==',UP.yearLevel).get();}
+  else{$('cl-title').textContent='JAMB Subjects';snap=await db.collection('courses').where('type','==','jamb').get();}
+  if(snap.empty){wrap.innerHTML='';empty.classList.remove('hidden');return;}
+  const canAccess=UP.subscribed||daysLeft(UP.trialStart)>0;
+  const icons={'Biology':'🧬','Chemistry':'⚗️','Physics':'⚡','Mathematics':'➗','Further Mathematics':'➗','English':'📖','Literature':'📚','Economics':'📊','Government':'🏛️','History':'📜','Geography':'🌍','Agricultural Science':'🌾','Commerce':'💼','Accounting':'🧾','Civic Education':'🗳️'};
+  wrap.innerHTML='';
+  snap.forEach(doc=>{
+    const c=doc.data(),ico=icons[c.name]||(mode==='jamb'?'📝':'📘');
+    const timeLabel=mode==='jamb'?'60 min · 40 Qs':(c.isMath?'20 min · 20 Qs':'10 min · 20 Qs');
+    const el=document.createElement('div');el.className='course-card'+(canAccess?'':' locked');
+    el.innerHTML=`<div class="cico">${ico}</div><div class="cinfo"><div class="ccode">${c.code||c.name}${c.isMath?'<span class="math-tag">MATH</span>':''}</div><div class="cname">${c.name}</div><div class="cmeta">${c.questionCount||'?'} questions in bank · ${timeLabel}</div></div><div style="color:var(--muted);font-size:20px">${canAccess?'›':'🔒'}</div>`;
+    if(canAccess)el.onclick=()=>startExam(doc.id,c,mode);else el.onclick=()=>showScreen('paywall');
+    wrap.appendChild(el);
+  });
+}
+
+// EXAM ENGINE
+async function startExam(courseId,course,mode){
+  const today=new Date().toISOString().split('T')[0];
+  const aRef=db.collection('attempts').doc(CU.uid+'_'+courseId+'_'+today);
+  const aDoc=await aRef.get();const count=aDoc.exists?(aDoc.data().count||0):0;
+  if(count>=2){const midnight=new Date();midnight.setHours(24,0,0,0);showRetakeModal(midnight-Date.now());return;}
+  loader(true);
+  const qSnap=await db.collection('courses').doc(courseId).collection('questions').get();
+  let pool=[];qSnap.forEach(q=>pool.push({id:q.id,...q.data()}));
+  // Shuffle entire pool for different questions every attempt
+  pool=pool.sort(()=>Math.random()-.5);
+  const total=mode==='jamb'?40:20;
+  const qs=pool.slice(0,total);
+  const timeLimit=mode==='jamb'?3600:(course.isMath?1200:600);
+  EXAM={courseId,course,mode,qs,ans:{},idx:0,startTime:Date.now(),timeLeft:timeLimit,total,iv:null};
+  await aRef.set({count:count+1,date:today},{merge:true});
+  loader(false);
+  $('exam-lbl').textContent=course.code||course.name;
+  renderQ(0);startTimer();showScreen('exam');
+}
+function renderQ(i){
+  const q=EXAM.qs[i];
+  $('q-counter').textContent='Question '+(i+1)+' of '+EXAM.total;
+  $('q-text').textContent=q.question;
+  $('eprog').style.width=((i+1)/EXAM.total*100)+'%';
+  const opts=['A','B','C','D'],wrap=$('opts-wrap');wrap.innerHTML='';
+  opts.forEach(letter=>{
+    const text=q['option'+letter]||(q.options&&q.options[opts.indexOf(letter)])||'';
+    const b=document.createElement('button');b.className='opt-btn'+(EXAM.ans[i]===letter?' sel':'');
+    b.innerHTML='<span class="opt-letter">'+letter+'</span><span>'+text+'</span>';
+    b.onclick=()=>pickOpt(i,letter);wrap.appendChild(b);
+  });
+  const nb=$('next-btn');nb.disabled=!EXAM.ans[i];nb.textContent=i===EXAM.total-1?'Submit Exam':'Next →';
+}
+function pickOpt(qi,letter){EXAM.ans[qi]=letter;document.querySelectorAll('.opt-btn').forEach((b,idx)=>{b.classList.toggle('sel',['A','B','C','D'][idx]===letter);});$('next-btn').disabled=false;}
+function nextQ(){if(EXAM.idx<EXAM.total-1){EXAM.idx++;renderQ(EXAM.idx);}else submitExam();}
+function startTimer(){const disp=$('timer-txt'),box=$('etimer');disp.textContent=fmt(EXAM.timeLeft);EXAM.iv=setInterval(()=>{EXAM.timeLeft--;disp.textContent=fmt(EXAM.timeLeft);if(EXAM.timeLeft<=60)box.classList.add('warn');if(EXAM.timeLeft<=0){clearInterval(EXAM.iv);submitExam();}},1000);}
+
+async function submitExam(){
+  clearInterval(EXAM.iv);loader(true);
+  const timeTaken=Math.round((Date.now()-EXAM.startTime)/1000);
+  let score=0;const review=[];
+  EXAM.qs.forEach((q,i)=>{const ua=EXAM.ans[i]||'';const ok=q.answer?.toUpperCase()===ua;if(ok)score++;review.push({question:q.question,ua,correct:q.answer?.toUpperCase(),optA:q.optionA||'',optB:q.optionB||'',optC:q.optionC||'',optD:q.optionD||'',ok});});
+  const result={uid:CU.uid,name:UP.name,username:UP.username,photo:UP.photoURL||'',courseId:EXAM.courseId,courseCode:EXAM.course.code||EXAM.course.name,score,total:EXAM.total,timeTaken,mode:EXAM.mode,ts:firebase.firestore.FieldValue.serverTimestamp()};
+  await db.collection('results').add(result);
+  await db.collection('users').doc(CU.uid).update({examsTaken:firebase.firestore.FieldValue.increment(1)});
+  loader(false);buildResults(score,timeTaken,review);loadLeaderboard(EXAM.courseId);showScreen('results');
+}
+
+// RESULTS
+function buildResults(score,timeTaken,review){
+  $('r-score').textContent=score;$('r-denom').textContent='/'+review.length;
+  const pct=Math.round(score/review.length*100);
+  $('r-verdict').textContent=pct>=80?'🎉 Excellent work!':pct>=60?'👍 Good job!':pct>=40?'📖 Keep practising.':'💪 More study needed.';
+  const m=Math.floor(timeTaken/60),s=timeTaken%60;$('r-time').textContent='Completed in '+m+'m '+s+'s';
+  const list=$('review-list');list.innerHTML='';
+  review.forEach((r,i)=>{
+    const opts={A:r.optA,B:r.optB,C:r.optC,D:r.optD};
+    const el=document.createElement('div');el.className='review-card '+(r.ok?'correct':'wrong');
+    el.innerHTML='<div class="review-q">'+(i+1)+'. '+r.question+'</div>'+((!r.ok)?'<div class="review-ans"><span class="badge badge-no">Your answer</span> '+(r.ua||'None')+': '+(opts[r.ua]||'—')+'</div>':'')+' <div class="review-ans"><span class="badge badge-ok">Correct</span> '+r.correct+': '+(opts[r.correct]||'')+'</div>';
+    list.appendChild(el);
+  });
+}
+async function loadLeaderboard(courseId){
+  const snap=await db.collection('results').where('courseId','==',courseId).orderBy('score','desc').orderBy('timeTaken','asc').limit(30).get();
+  const seen={},entries=[];snap.forEach(doc=>{const d=doc.data();if(!seen[d.uid]){seen[d.uid]=true;entries.push(d);}});
+  const list=$('lb-list');list.innerHTML='';
+  entries.forEach((e,i)=>{
+    const rank=i+1,rc=rank===1?'r1':rank===2?'r2':rank===3?'r3':'',medal=rank<=3?['🥇','🥈','🥉'][rank-1]:rank,isMe=e.uid===CU.uid;
+    const m=Math.floor(e.timeTaken/60),s=e.timeTaken%60;
+    const el=document.createElement('div');el.className='lb-row'+(isMe?' me':'');
+    el.innerHTML='<div class="lb-rank '+rc+'">'+medal+'</div><div class="lb-av">'+(e.photo?'<img src="'+e.photo+'">':(e.name?.[0]||'?'))+'</div><div class="lb-inf"><div class="lb-name">'+e.name+(isMe?' (You)':'')+'</div><div class="lb-time">'+m+'m '+s+'s</div></div><div class="lb-score">'+e.score+'/'+e.total+'</div>';
+    list.appendChild(el);
+  });
+}
+function resTab(which,btn){document.querySelectorAll('.res-tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');$('panel-review').classList.toggle('hidden',which!=='review');$('panel-lb').classList.toggle('hidden',which!=='lb');}
+function toDash(){loadDashboard();showScreen('dashboard');}
+
+// RETAKE MODAL
+function showRetakeModal(msLeft){
+  const old=$('retake-modal');if(old)old.remove();
+  const div=document.createElement('div');div.id='retake-modal';div.className='modal-ov';
+  div.innerHTML='<div class="modal-box tc"><div style="font-size:34px">⏰</div><div style="font-family:\'Cormorant Garamond\',serif;font-size:24px;font-weight:700">Daily limit reached</div><div class="tmuted f14">You\'ve used your 2 daily attempts. Next reset at midnight.</div><div class="cd-num" id="cd-num">--:--:--</div><div class="cd-cap">until next attempt</div><button class="btn btn-ghost mt16" onclick="document.getElementById(\'retake-modal\').remove()">Got it</button></div>';
+  document.body.appendChild(div);
+  let rem=msLeft;
+  const tick=()=>{const h=Math.floor(rem/3600000),m=Math.floor((rem%3600000)/60000),s=Math.floor((rem%60000)/1000);const el=$('cd-num');if(el)el.textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');rem-=1000;if(rem<=0)div.remove();};
+  tick();const iv=setInterval(()=>{if(!$('cd-num')){clearInterval(iv);return;}tick();},1000);
+}
+
+// PROFILE
+async function loadProfileScreen(){
+  const snap=await db.collection('users').doc(CU.uid).get();UP=snap.data();
+  $('pf-name').textContent=UP.name||'—';$('pf-uname').textContent='@'+(UP.username||'—');
+  $('pf-year').textContent=UP.path==='jamb'?'JAMB Prep':'Year '+UP.yearLevel;
+  if(UP.photoURL)$('pf-av').innerHTML='<img src="'+UP.photoURL+'">';
+  $('st-taken').textContent=UP.examsTaken||0;
+  let aFields='';
+  if(UP.path==='university'){aFields='<div class="p-field"><div><div class="p-field-lbl">University</div><div class="p-field-val">'+(UP.university||'—')+'</div></div></div><div class="p-field"><div><div class="p-field-lbl">Faculty</div><div class="p-field-val">'+(UP.faculty||'—')+'</div></div></div><div class="p-field"><div><div class="p-field-lbl">Department</div><div class="p-field-val">'+(UP.department||'—')+'</div></div></div>';}
+  else{aFields='<div class="p-field"><div><div class="p-field-lbl">Secondary School</div><div class="p-field-val">'+(UP.school||'—')+'</div></div></div><div class="p-field"><div><div class="p-field-lbl">State of Origin</div><div class="p-field-val">'+(UP.state||'—')+'</div></div></div>';}
+  $('pf-academic-fields').innerHTML=aFields;
+  $('pf-switch-area').innerHTML=UP.path==='jamb'?'<button class="sw-mode-btn" onclick="switchToUniversity()">🎓 Switch to University Mode</button>':'';
+  const best=await db.collection('results').where('uid','==',CU.uid).orderBy('score','desc').limit(1).get();
+  if(!best.empty){const b=best.docs[0].data();$('st-best').textContent=b.score+'/'+b.total;}
+  const dl=daysLeft(UP.trialStart);
+  if(UP.subscribed){$('pf-sub').textContent='✓ Active';$('pf-sub').style.color='var(--ok)';$('pf-sub-btn').classList.add('hidden');}
+  else if(dl>0){$('pf-sub').textContent='Free Trial ('+dl+' days left)';}
+  else{$('pf-sub').textContent='Trial Expired';$('pf-sub').style.color='var(--danger)';}
+}
+async function uploadAv(e){const file=e.target.files[0];if(!file)return;loader(true);const ref=stor.ref('avatars/'+CU.uid);await ref.put(file);const url=await ref.getDownloadURL();await db.collection('users').doc(CU.uid).update({photoURL:url});UP.photoURL=url;$('pf-av').innerHTML='<img src="'+url+'">';loader(false);toast('Profile picture updated!','ok');}
+async function editYearLevel(){if(UP.path!=='university'){toast('Year levels apply to university mode only.','');return;}const val=prompt('Enter your year level (1–5):');const y=parseInt(val);if(!isNaN(y)&&y>=1&&y<=5){await db.collection('users').doc(CU.uid).update({yearLevel:y});UP.yearLevel=y;loadProfileScreen();toast('Year level updated!','ok');}}
+async function switchToUniversity(){if(!confirm('Switch to University mode? JAMB access will be permanently removed.'))return;loader(true);await db.collection('users').doc(CU.uid).update({path:'university',yearLevel:1});UP.path='university';UP.yearLevel=1;loader(false);toast('Switched! Update your year level in profile.','ok');loadProfileScreen();}
+function goTab(tab){if(tab==='dashboard'){loadDashboard();showScreen('dashboard');}else{loadProfileScreen();showScreen('profile');}}
+
+// PAYMENT
+function startPayment(){if(typeof PaystackPop==='undefined'){toast('Payment coming soon.','');return;}const handler=PaystackPop.setup({key:PAYSTACK_KEY,email:CU.email,amount:100000,currency:'NGN',ref:'VOLA_'+Date.now()+'_'+CU.uid,metadata:{uid:CU.uid,name:UP?.name},callback:async resp=>{loader(true);await db.collection('users').doc(CU.uid).update({subscribed:true,subscriptionStart:firebase.firestore.FieldValue.serverTimestamp(),paystackRef:resp.reference});UP.subscribed=true;loader(false);toast('🎉 Subscription active!','ok');loadDashboard();showScreen('dashboard');},onClose:()=>toast('Payment cancelled.','')});handler.openIframe();}
+
+// ADMIN
+async function loadAdmin(){
+  const uSnap=await db.collection('users').get(),eSnap=await db.collection('results').get();
+  let subs=0,uni=0,jamb=0;
+  uSnap.forEach(d=>{const u=d.data();if(u.subscribed)subs++;if(u.path==='university')uni++;if(u.path==='jamb')jamb++;});
+  $('ast-total').textContent=uSnap.size;$('ast-subs').textContent=subs;$('ast-rev').textContent='₦'+(subs*1000).toLocaleString();$('ast-exams').textContent=eSnap.size;$('ast-uni').textContent=uni;$('ast-jamb').textContent=jamb;
+  ALL_STUDENTS=[];uSnap.forEach(d=>ALL_STUDENTS.push({id:d.id,...d.data()}));
+  renderStudents(ALL_STUDENTS);loadAdminCourses();
+  const s=((await db.collection('settings').doc('platform').get()).data())||{};
+  $('pay-toggle').checked=!!s.paymentActive;$('reg-toggle').checked=s.registrationsOpen!==false;
+  if(s.announcement)$('ann-text').value=s.announcement;
+}
+function renderStudents(list){const el=$('s-list');if(!list.length){el.innerHTML='<div class="tmuted tc" style="padding:24px">No students found.</div>';return;}el.innerHTML=list.map(s=>'<div class="s-row"><div class="s-av">'+(s.name?.[0]||'?')+'</div><div class="s-info"><div class="s-name">'+(s.name||'Unknown')+'</div><div class="s-meta">'+(s.email)+' · '+(s.path==='jamb'?'JAMB':'Y'+(s.yearLevel||'?'))+' · '+(s.subscribed?'✓ Sub':'Free')+'</div></div><button class="btn btn-danger btn-sm" onclick="banUser(\''+s.id+'\',\''+((s.name||'').replace(/'/g,''))+'\')">Ban</button></div>').join('');}
+function filterStudents(){const q=$('s-search').value.toLowerCase();renderStudents(ALL_STUDENTS.filter(s=>(s.name||'').toLowerCase().includes(q)||(s.email||'').toLowerCase().includes(q)));}
+async function banUser(uid,name){if(!confirm('Ban '+name+'?'))return;await db.collection('users').doc(uid).update({banned:true});toast(name+' has been banned.','err');loadAdmin();}
+
+async function loadAdminCourses(){
+  const snap=await db.collection('courses').get();
+  const uList=$('uni-courses-list'),jList=$('jamb-subjects-list');
+  uList.innerHTML='';jList.innerHTML='';let hasU=false,hasJ=false;
+  snap.forEach(doc=>{
+    const c=doc.data();const row=document.createElement('div');row.className='ca-row';
+    row.innerHTML='<div><div class="tmuted" style="font-size:12px">'+(c.type==='jamb'?'JAMB Subject':'Year '+c.yearLevel)+(c.isMath?' · <span class="tgold">MATH</span>':'')+'</div><div style="font-weight:700">'+(c.code||'')+' '+(c.name)+'</div></div><div class="tmuted f13">'+(c.questionCount||'?')+' Qs</div>';
+    if(c.type==='uni'){uList.appendChild(row);hasU=true;}else{jList.appendChild(row);hasJ=true;}
+  });
+  if(!hasU)uList.innerHTML='<div class="tmuted f13">No university courses yet.</div>';
+  if(!hasJ)jList.innerHTML='<div class="tmuted f13">No JAMB subjects yet.</div>';
+}
+
+function loadQB(event,mode){
+  const file=event.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      let parsed;
+      if(file.name.endsWith('.json')){parsed=JSON.parse(e.target.result);}
+      else{const lines=e.target.result.split('\n').filter(l=>l.trim());parsed=lines.slice(1).map(line=>{const c=line.match(/(".*?"|[^,]+)(?=\s*,|\s*$)/g)||line.split(',');const cl=c.map(v=>v?.replace(/^"|"$/g,'').trim());return{question:cl[0],optionA:cl[1],optionB:cl[2],optionC:cl[3],optionD:cl[4],answer:cl[5]?.toUpperCase()};}).filter(q=>q.question&&q.answer);}
+      if(mode==='uni'){PQB_UNI=parsed;$('uc-qb-info').classList.remove('hidden');$('uc-qb-info').textContent='✓ '+parsed.length+' questions loaded from "'+file.name+'"';}
+      else{PQB_JAMB=parsed;$('js-qb-info').classList.remove('hidden');$('js-qb-info').textContent='✓ '+parsed.length+' questions loaded from "'+file.name+'"';}
+    }catch(err){toast('Could not parse file. Check format.','err');}
+  };r.readAsText(file);
+}
+
+async function saveCourse(mode){
+  let code,name,yearLevel,isMath,parsed;
+  if(mode==='uni'){code=$('uc-code').value.trim().toUpperCase();name=$('uc-name').value.trim();yearLevel=parseInt($('uc-year').value);isMath=$('uc-math').checked;parsed=PQB_UNI;if(!code||!name){toast('Fill in course code and name.','err');return;}}
+  else{name=$('js-name').value.trim();code=name;yearLevel=0;isMath=$('js-math').checked;parsed=PQB_JAMB;if(!name){toast('Enter the subject name.','err');return;}}
+  if(!parsed||!parsed.length){toast('Upload a question bank file first.','err');return;}
+  loader(true);
+  const cRef=await db.collection('courses').add({code,name,yearLevel,isMath,type:mode,questionCount:parsed.length,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  for(let i=0;i<parsed.length;i+=490){const batch=db.batch();parsed.slice(i,i+490).forEach(q=>batch.set(cRef.collection('questions').doc(),q));await batch.commit();}
+  loader(false);
+  const label=mode==='uni'?(code+' Year '+yearLevel):name;
+  toast(label+' added with '+parsed.length+' questions! 🎉','ok');
+  if(mode==='uni'){PQB_UNI=null;$('uc-code').value='';$('uc-name').value='';$('uc-qb-info').classList.add('hidden');}
+  else{PQB_JAMB=null;$('js-name').value='';$('js-qb-info').classList.add('hidden');}
+  loadAdminCourses();
+}
+
+async function pushAnn(){const text=$('ann-text').value.trim();if(!text){toast('Type an announcement first.','err');return;}await db.collection('settings').doc('platform').set({announcement:text},{merge:true});toast('Announcement sent!','ok');}
+async function clearAnn(){await db.collection('settings').doc('platform').set({announcement:''},{merge:true});$('ann-text').value='';toast('Announcement cleared.','ok');}
+async function setSetting(key,val){await db.collection('settings').doc('platform').set({[key]:val},{merge:true});toast(key+(val?' enabled':' disabled'),val?'ok':'');}
+
+async function exportCSV(){
+  const snap=await db.collection('users').get();let csv='Name,Email,Username,Mode,School/University,Year/State,Subscribed,Exams Taken\n';
+  snap.forEach(doc=>{const d=doc.data();const mode=d.path==='jamb'?'JAMB':'University';const inst=d.path==='jamb'?d.school:d.university;const level=d.path==='jamb'?d.state:('Year '+d.yearLevel);csv+='"'+(d.name||'')+'","'+(d.email||'')+'","'+(d.username||'')+'","'+mode+'","'+(inst||'')+'","'+(level||'')+'","'+(d.subscribed?'Yes':'No')+'","'+(d.examsTaken||0)+'"\n';});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vola_students_'+new Date().toISOString().split('T')[0]+'.csv';a.click();toast('Export complete!','ok');
+}
+function aTab(which,btn){document.querySelectorAll('.atab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.apanel').forEach(p=>p.classList.remove('active'));btn.classList.add('active');$('ap-'+which).classList.add('active');}
+</script>
+</body>
+</html>
